@@ -3,7 +3,6 @@
 -- 12 seconds. It gives no gold or experience, or every kill would pay twice.
 
 local LA  = Lostartifacts
-local S   = LA.State
 local art = LA.Artifacts.soul
 
 local SO = {}
@@ -42,7 +41,6 @@ SO.mark = function(inst)
     inst = Instance.wrap(inst)
     if souls[inst.id] then return true end
     souls[inst.id] = true
-    S.soul_marks = S.soul_marks + 1
 
     pcall(function() inst.exp_worth = 0 end)
     paint(inst)
@@ -70,7 +68,6 @@ SO.raise = function(x, y)
     end
     if not SO.mark(inst) then return false end
     LA.Net.send_soul(inst)
-    S.souls = S.souls + 1
     return inst
 end
 
@@ -90,8 +87,6 @@ Callback.add(Callback.ON_DEATH, function(actor, out_of_bounds)
 end)
 
 -- Not gated on `active`: a risen Wisp burns out even if the artifact goes off.
--- The game can end a Wisp before the step that would take it to 0.
-local last = {}         -- id -> { hp = left after the last burn, step = burn per frame }
 Callback.add(Callback.ON_STEP, function()
     if next(souls) == nil then return end
     local floor = Net.host and -1 or 1
@@ -99,29 +94,14 @@ Callback.add(Callback.ON_STEP, function()
         local gone = not Instance.exists(id)
         local inst = not gone and Instance.wrap(id)
         if gone or Util.bool(inst.dead) then
-            local l = last[id]
-            if Net.host and l and l.hp <= 2 * l.step then S.soul_burned = S.soul_burned + 1 end
-            souls[id], last[id] = nil, nil
+            souls[id] = nil
         else
             local maxhp = tonumber(inst.maxhp) or 0
             local hp = tonumber(inst.hp) or 0
-            if maxhp > 0 then
-                local step = maxhp / SO.LIFETIME
-                local left = math.max(floor, hp - step)
-                inst.hp = left
-                last[id] = { hp = left, step = step }
-            end
+            if maxhp > 0 then inst.hp = math.max(floor, hp - maxhp / SO.LIFETIME) end
             LA.alarm_set(inst, 6, SO.BAR_FRAMES)
         end
     end
 end)
 
-Callback.add(Callback.ON_GAME_END, function() souls, last = {}, {} end)
-
-SO.state = function()
-    local obj = wisp_object()
-    local n = 0
-    for _ in pairs(souls) do n = n + 1 end
-    return string.format("soul: on=%s raised=%d marked here=%d burned out=%d soul wisps alive=%d live wisps=%d cap=%d",
-        tostring(LA.is_on(art)), S.souls, S.soul_marks, S.soul_burned, n, obj and Instance.count(obj) or -1, SO.CAP)
-end
+Callback.add(Callback.ON_GAME_END, function() souls = {} end)

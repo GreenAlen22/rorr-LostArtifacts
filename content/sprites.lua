@@ -24,7 +24,6 @@ end
 -- Fixed load order: sprite network ids follow it. Missing art falls back to
 -- Honor's icons. Only locked artifacts ship a pickup: the game shows it only
 -- on the unlock cube and the achievement.
-local missing = {}
 local function exists(file)
     local f = io.open((PATH.."assets/sprites/"..file):gsub("/", "\\"), "r")
     if f then f:close() return true end
@@ -38,7 +37,7 @@ for _, name in ipairs(LA.ORDER) do
             sprite(name.."_pickup", "artifacts/"..name.."_pickup.png", 1, 20, 20)
         end
     else
-        missing[#missing + 1] = name
+        failed[#failed + 1] = name.."_loadout (no file)"
     end
 end
 
@@ -55,15 +54,6 @@ end
 place_origin(sprite("devotion_egg", "devotion/egg.png", 1), 0.5, 1)
 place_origin(sprite("devotion_egg_ping", "devotion/egg_ping.png", 1), 0.5, 0.5)
 
-if #missing > 0 then
-    log.info("LostArtifacts: no art yet, Honor's icons stand in -> "..table.concat(missing, ", "))
-end
-LA.Sprites.missing = missing
-
 if #failed > 0 then
     log.warning("LostArtifacts: sprites failed -> "..table.concat(failed, "; "))
-else
-    log.info("LostArtifacts: sprites ok")
 end
-
-LA.Sprites.failed = failed

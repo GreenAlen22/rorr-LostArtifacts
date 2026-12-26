@@ -3,7 +3,6 @@
 -- Hooks object events, not scripts: YYC inlines short scripts past any hook.
 
 local LA  = Lostartifacts
-local S   = LA.State
 local art = LA.Artifacts.swarms
 
 local SW = {}
@@ -75,7 +74,6 @@ local h_post = Hook.add_post("gml_Object_oDirectorControl_Alarm_1", function(sel
     local elite = tonumber(orig.elite_type) or -1
     if elite >= 0 then twin:elite_set(twin.value, elite) end
     paired[orig.id], paired[twin.id] = true, true
-    S.twins = S.twins + 1
 end)
 
 -- ========== Bosses ==========
@@ -133,7 +131,6 @@ local function double_party(ep)
                     twins[twin.id] = true
                     twin_of[key] = twin.id
                     LA.Net.send_twin(twin)
-                    S.boss_twins = S.boss_twins + 1
                 end
             end
         end
@@ -197,10 +194,3 @@ RecalculateStats.add(function(actor, api)
     if not LA.is_on(art) then return end
     api.maxhp_mult(SW.HP_MULT)
 end)
-
-SW.state = function()
-    local n = 0
-    for _ in pairs(twins) do n = n + 1 end
-    return string.format("swarms: on=%s twins spawned=%d boss twins=%d boss twins alive here=%d",
-        tostring(LA.is_on(art)), S.twins, S.boss_twins, n)
-end

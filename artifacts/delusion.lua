@@ -3,7 +3,6 @@
 -- inside for a copy, pick wrong and lose one.
 
 local LA  = Lostartifacts
-local S   = LA.State
 local art = LA.Artifacts.delusion
 
 local DL = {}
@@ -109,12 +108,10 @@ local remember = LA.Choice.new("delusionChest", {
         if chest then memory[chest] = nil end
         if mem and item.namespace == mem.ns and item.identifier == mem.id then
             item:create(inst.x, inst.y - DL.DROP_Y)
-            S.remembered = S.remembered + 1
         else
             if actor:item_count(item, Item.StackKind.NORMAL) > 0 then
                 actor:item_take(item, 1, Item.StackKind.NORMAL)
             end
-            S.forgotten = S.forgotten + 1
         end
     end,
 })
@@ -152,7 +149,6 @@ DL.close = function(chest)
     Instance.get_data(crate, "delusion").right = Item.find(mem.id, mem.ns)
     dress(crate)
     pcall(function() crate:instance_resync() end)
-    S.closed_chests = S.closed_chests + 1
     return crate
 end
 
@@ -160,11 +156,7 @@ end
 -- whose item was taken during the stage.
 LA.Events.on_teleporter_done(function()
     if not enabled() then return end
-    local n = 0
-    for chest in pairs(memory) do
-        if DL.close(chest) then n = n + 1 end
-    end
-    log.info("LostArtifacts: delusion closed "..n.." chests")
+    for chest in pairs(memory) do DL.close(chest) end
 end)
 
 -- Every machine: a chest under its crate stays hidden; back once the crate goes.
@@ -182,11 +174,3 @@ end)
 Callback.add(Callback.ON_STAGE_START, function()
     pickups, memory, crate_chest = {}, {}, {}
 end)
-
-DL.state = function()
-    local n = 0
-    for _ in pairs(memory) do n = n + 1 end
-    return string.format("delusion: on=%s%s chests remembered=%d closed=%d right=%d wrong=%d",
-        tostring(LA.is_on(art)), sacrifice_on() and " (off: Sacrifice)" or "",
-        n, S.closed_chests, S.remembered, S.forgotten)
-end

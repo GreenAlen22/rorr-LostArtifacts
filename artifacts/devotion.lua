@@ -3,7 +3,6 @@
 -- Lemurian. All of a player's Lemurians share the offered items.
 
 local LA  = Lostartifacts
-local S   = LA.State
 local art = LA.Artifacts.devotion
 
 local D = {}
@@ -80,12 +79,6 @@ local function sync_owner(owner)
     end
 end
 
--- Game frame counter for the death log line; 0 if unreadable.
-local function timer_frame()
-    local ok, v = pcall(function() return Global._current_frame end)
-    return (ok and tonumber(v)) or 0
-end
-
 -- Host: a follower's actor at x, y for its evolution.
 local function spawn(f, x, y)
     local obj = (f.evo >= 3) and gm.constants.oLizardRLG or gm.constants.oLizard
@@ -98,7 +91,6 @@ local function spawn(f, x, y)
     end
     f.inst = inst.id
     f.given = {}
-    f.born = timer_frame()
     by_inst[inst.id] = f
     inst.is_character_enemy_targettable = true
     inst:actor_team_set(inst.value, 1)
@@ -173,8 +165,6 @@ local egg = LA.Choice.new("lemurianEgg", {
         followers[#followers + 1] = f
         spawn(f, inst.x, inst.y - 8)
         sync_owner(f.owner)
-        S.hatched = S.hatched + 1
-        log.info("LostArtifacts: devotion Lemurian hatched with "..f.ns.."-"..f.id)
     end,
 })
 D.egg = egg
@@ -191,7 +181,6 @@ Callback.add(Callback.ON_STEP, function()
         drone:destroy()
         if Net.host then
             egg.object:create(x, y)
-            S.eggs = S.eggs + 1
         end
     end
 end)
@@ -261,8 +250,6 @@ D.evolve_all = function()
     local owners = {}
     for _, f in ipairs(followers) do owners[f.owner] = true end
     for owner in pairs(owners) do sync_owner(owner) end
-    S.evolutions = S.evolutions + 1
-    log.info("LostArtifacts: devotion evolution "..S.evolutions.." for "..#followers.." Lemurians")
 end
 
 LA.Events.on_teleporter_done(function()
@@ -284,11 +271,6 @@ Callback.add(Callback.ON_DEATH, function(actor, out_of_bounds)
     end)
     if not ok then log.warning("LostArtifacts: devotion drop failed -> "..tostring(err)) end
     sync_owner(f.owner)
-    S.lemurians_lost = S.lemurians_lost + 1
-    log.info(string.format("LostArtifacts: devotion Lemurian (%s-%s, evolution %d) died after %.1f s%s, max health %s, armour %s",
-        f.ns, f.id, f.evo, (timer_frame() - (f.born or 0)) / 60,
-        Util.bool(out_of_bounds) and " out of bounds" or "",
-        tostring(actor.maxhp), tostring(actor.armor)))
 end)
 
 Callback.add(Callback.ON_GAME_END, function()
@@ -314,12 +296,3 @@ Callback.add(Callback.ON_DRAW, function()
         end
     end
 end)
-
-D.state = function()
-    local alive = 0
-    for _, f in ipairs(followers) do
-        if f.inst and Instance.exists(f.inst) then alive = alive + 1 end
-    end
-    return string.format("devotion: on=%s eggs=%d hatched=%d followers=%d alive=%d evolutions=%d lost=%d",
-        tostring(LA.is_on(art)), S.eggs, S.hatched, #followers, alive, S.evolutions, S.lemurians_lost)
-end

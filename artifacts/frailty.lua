@@ -3,7 +3,6 @@
 -- which can never kill), armor ignored, no non-lethal clamp.
 
 local LA  = Lostartifacts
-local S   = LA.State
 local art = LA.Artifacts.frailty
 
 local F = {}
@@ -60,22 +59,9 @@ local h_post = Hook.add_post(gm.constants.actor_phy_on_landed, function(self, ot
 
     gm.damage_inflict(self.value, dmg, flags, -4, self.x, self.y, dmg, 2, Color.WHITE, false)
     gm.sound_play_networked(gm.constants.wFallDamage, 1, 1, self.x, self.y)
-
-    if flags == F.FLAGS then
-        S.falls = S.falls + 1
-        if self.team == 2 then S.fall_mobs = S.fall_mobs + 1 end
-        if (tonumber(self.hp) or 1) <= 0 then S.fall_kill = S.fall_kill + 1 end
-    end
 end)
 
 LA.bind(art, { h_pre, h_post })
 
 -- Clears what a death between pre and post might leave behind.
 Callback.add(Callback.ON_STAGE_START, function() pending = {} end)
-
-F.state = function()
-    local n = 0
-    for _ in pairs(pending) do n = n + 1 end
-    return string.format("frailty: on=%s landings=%d of them monsters=%d left at 0 hp=%d pending=%d",
-        tostring(LA.is_on(art)), S.falls, S.fall_mobs, S.fall_kill, n)
-end

@@ -3,7 +3,6 @@
 -- Delusion's closed chest. Options are built on the picker's machine.
 
 local LA = Lostartifacts
-local S  = LA.State
 
 local CH = { kinds = {} }
 LA.Choice = CH
@@ -49,7 +48,6 @@ CH.resolve = function(inst, actor, item)
     if not ok then log.warning("LostArtifacts: "..kind.name.." choice failed -> "..tostring(err)) end
     inst.active = 2
     LA.Net.send_choice_done(inst)
-    S.choices = S.choices + 1
 end
 
 -- Client: marked resolved, so a late "picked" cannot reopen it.

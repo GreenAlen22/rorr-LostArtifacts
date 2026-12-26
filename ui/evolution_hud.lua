@@ -7,8 +7,7 @@ local S   = LA.State
 local cfg = LA.Config
 local art = LA.Artifacts.evolution
 
--- What the last frame did, for lostartifacts_state.
-local H = { warned = false, mouse_src = "none", look = "none", reason = "not drawn yet", logged = false }
+local H = { warned = false }
 LA.Hud = H
 
 H.SEP     = 28      -- vanilla item bar spacing
@@ -100,7 +99,7 @@ local function mouse_fallback()
         return gm.device_mouse_x_to_gui(0) / gw * Global.___view_l_w,
                gm.device_mouse_y_to_gui(0) / gh * Global.___view_l_h
     end)
-    if ok and mx and my then H.mouse_src = "gui" return mx, my end
+    if ok and mx and my then return mx, my end
     return nil
 end
 
@@ -109,7 +108,6 @@ local function mouse()
     if okm and on ~= nil and not Util.bool(on) then return nil end   -- gamepad in use
     local ok, mx, my = pcall(function() return Global.mouse_view_x, Global.mouse_view_y end)
     if ok and type(mx) == "number" and type(my) == "number" then
-        H.mouse_src = "view"
         return mx, my
     end
     return mouse_fallback()
@@ -120,16 +118,6 @@ end
 local function tooltip(info)
     local colour = gm.item_tier_to_colour(info.tier)
     gm.ui_hover_tooltip(0, 0, gm.translate(info.name), gm.translate(info.text), colour, Color.WHITE)
-end
-
--- The reason the row is hidden goes to the log whenever it changes.
-local last_said = nil
-local function say(reason)
-    H.reason = reason
-    if reason ~= last_said then
-        last_said = reason
-        log.info("LostArtifacts: evolution HUD not drawn -> "..reason)
-    end
 end
 
 -- GreenAlen22-DeerQOL clears oHUD.show_time while it draws its own clock,
@@ -148,7 +136,7 @@ local function shown()
 end
 
 local function draw()
-    if not shown() then say("HUD hidden (oHUD.show_time off)") return end
+    if not shown() then return end
     local x0 = Global.___view_l_w - H.RIGHT
 
     local font
@@ -160,7 +148,6 @@ local function draw()
 
     local mx, my = mouse()
     local hovered
-    local drawn, no_sprite = 0, {}
 
     for i, e in ipairs(S.evo_list) do
         local col = (i - 1) % H.PER_ROW
@@ -170,12 +157,9 @@ local function draw()
         local info = item_info(e)
         if info then
             gm.draw_sprite_ext(info.spr, 0, x, y, 1, 1, 0, Color.WHITE, H.ALPHA)
-            drawn = drawn + 1
             if mx and math.abs(mx - x) <= H.HALF and math.abs(my - y) <= H.HALF then
                 hovered = info
             end
-        else
-            no_sprite[#no_sprite + 1] = e.ns.."-"..e.id
         end
         if e.count > 1 and font then
             gm.draw_text(x + 2, y + 18, "x"..e.count)
@@ -183,33 +167,13 @@ local function draw()
     end
 
     if hovered then tooltip(hovered) end
-
-    H.reason = string.format("drew %d of %d at x %d..%d, y %d (view %dx%d)%s",
-        drawn, #S.evo_list, x0 - (H.PER_ROW - 1) * H.SEP, x0, H.TOP,
-        tonumber(Global.___view_l_w) or -1, tonumber(Global.___view_l_h) or -1,
-        #no_sprite > 0 and ("; no sprite: "..table.concat(no_sprite, ", ")) or "")
-    if not H.logged then
-        H.logged = true
-        last_said = nil
-        log.info("LostArtifacts: evolution HUD "..H.reason)
-    end
 end
 
 Callback.add(Callback.ON_HUD_DRAW, function()
-    if not cfg.evolution_hud then say("option off") return end
-    if not LA.is_on(art) then return end        -- nothing to say: the artifact is off
-    if #S.evo_list == 0 then return end         -- nothing yet: before the first roll
-    if not H.reached then
-        H.reached = true
-        log.info("LostArtifacts: evolution HUD pass reached with "..#S.evo_list.." kinds")
-    end
+    if not cfg.evolution_hud or not LA.is_on(art) or #S.evo_list == 0 then return end
 
     local Sim = interstice()
-    if Sim and link(Sim) then
-        H.look = "interstice"
-        return
-    end
-    H.look = "vanilla"
+    if Sim and link(Sim) then return end
 
     local okf, old_font = pcall(function() return gm.draw_get_font() end)
     local ok, err = pcall(draw)
@@ -226,9 +190,4 @@ Callback.add(Callback.ON_HUD_DRAW, function()
     end
 end)
 
-Callback.add(Callback.ON_GAME_START, function()
-    cache = {}
-    H.logged = false
-    H.reached = false
-    last_said = nil
-end)
+Callback.add(Callback.ON_GAME_START, function() cache = {} end)

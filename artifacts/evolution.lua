@@ -81,11 +81,7 @@ local function give(actor, ns, id, count)
     local item = find_item(ns, id)
     if not item then return end
     local ok, err = pcall(function() actor:item_give(item, count, Item.StackKind.NORMAL) end)
-    if ok then
-        S.evo_given = S.evo_given + 1
-    else
-        log.warning("LostArtifacts: evolution item_give failed -> "..tostring(err))
-    end
+    if not ok then log.warning("LostArtifacts: evolution item_give failed -> "..tostring(err)) end
 end
 
 -- Host only. Everything in the history this monster has not had yet.
@@ -132,19 +128,10 @@ E.grant = function(delay)
     -- be loading and miss item_give's packets.
     LA.after(delay or 1, function()
         if not LA.is_on(art) then return end
-        local before, n = S.evo_given, 0
         for _, actor in ipairs(Instance.find_all(gm.constants.pActor)) do
-            if is_monster(actor) then
-                sync(actor)
-                n = n + 1
-            end
+            if is_monster(actor) then sync(actor) end
         end
-        log.info(string.format("LostArtifacts: evolution step %d reached %d monsters standing (%d item_give calls)",
-            S.evo_step, n, S.evo_given - before))
     end)
-
-    log.info(string.format("LostArtifacts: evolution step %d (%s) -> %s-%s x%d; %d kinds in the list",
-        S.evo_step, tier, ns, id, count, #S.evo_list))
 
     LA.Net.send_evolution()
     return id
@@ -168,12 +155,3 @@ Callback.add(Callback.ON_ENEMY_INIT, function(actor)
     if LA.Devotion and LA.Devotion.spawning then return end
     sync(actor)
 end)
-
--- Turning the artifact off mid-run stops new grants; items already given stay.
-
-E.state = function()
-    local names = {}
-    for _, e in ipairs(S.evo_list) do names[#names + 1] = e.id.."x"..e.count end
-    return string.format("evolution: on=%s step=%d rolled=%d given=%d list=[%s]",
-        tostring(LA.is_on(art)), S.evo_step, #S.evo_history, S.evo_given, table.concat(names, ", "))
-end

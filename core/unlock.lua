@@ -3,7 +3,6 @@
 -- our artifact id, on one hidden spot of its stage.
 
 local LA = Lostartifacts
-local S  = LA.State
 
 local U = {}
 LA.Unlock = U
@@ -43,7 +42,6 @@ for _, e in ipairs(U.LOCKED) do
     if not ok then failed[#failed + 1] = e.name.." ("..tostring(err)..")" end
 end
 if #failed > 0 then log.warning("LostArtifacts: unlocks failed -> "..table.concat(failed, "; ")) end
-U.failed = failed
 
 U.entry = function(name) return by_name[name] end
 
@@ -71,10 +69,10 @@ local function entry_for_room(room)
 end
 U.entry_for_room = entry_for_room
 
-local cube = nil       -- every machine: { inst, name, room, index }
+local cube = nil       -- every machine: instance id
 
 local function clear()
-    if cube and Instance.exists(cube.inst) then Instance.wrap(cube.inst):destroy() end
+    if cube and Instance.exists(cube) then Instance.wrap(cube):destroy() end
     cube = nil
 end
 
@@ -99,12 +97,10 @@ U.place = function(name, index)
     local s = spots[index]
     local inst = U.make(name, s[1], s[2] - U.LIFT)
     if not inst then return nil end
-    cube = { inst = inst.id, name = name, room = room, index = index }
-    S.cubes = S.cubes + 1
+    cube = inst.id
     return inst
 end
 
-U.cube = function() return cube end
 U.spots = function(room) return LA.CubeSpots[room or U.room() or ""] end
 
 -- Client: the host picked the spot.
@@ -127,12 +123,11 @@ Callback.add(Callback.ON_STAGE_START, function()
         local index = math.random(1, #spots)
         if U.place(e.name, index) then
             LA.Net.send_cube(e.name, room, index)
-            log.info("LostArtifacts: "..e.name.." cube at spot "..index.." of "..room)
         end
     end)
 end)
 
--- For the debug commands: unlock, or take the unlock back, on this machine.
+-- Unlocks, or takes the unlock back, on this machine.
 U.set_unlocked = function(name, on)
     local e = by_name[name]
     if not e then return false end
@@ -144,15 +139,4 @@ U.set_unlocked = function(name, on)
         gm.save_achievement_progress_set(gm.achievement_get_save_key_progress(id), 0)
     end
     return true
-end
-
-U.state = function()
-    local parts = {}
-    for _, e in ipairs(U.LOCKED) do
-        parts[#parts + 1] = e.name.."="..(U.is_unlocked(e.name) and "open" or "locked").."@"..e.stage
-    end
-    local c = cube and Instance.exists(cube.inst) and Instance.wrap(cube.inst)
-    return string.format("unlock: %s; room %s; cube %s",
-        table.concat(parts, " "), tostring(U.room()),
-        c and string.format("%s #%d at %d,%d", cube.name, cube.index, c.x, c.y) or "none")
 end

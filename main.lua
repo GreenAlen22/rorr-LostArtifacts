@@ -8,7 +8,7 @@ mods["ReturnsAPI-ReturnsAPI"].auto{
 
 local PATH = _ENV["!plugins_mod_folder_path"].."\\"
 
--- Order: state -> net -> sprites -> content -> artifacts -> ui -> settings, debug.
+-- Order: state -> net -> sprites -> content -> artifacts -> ui -> settings, console.
 local modules = {
     "core/state",
     "core/net",
@@ -30,7 +30,7 @@ local modules = {
     "artifacts/delusion",
     "ui/evolution_hud",
     "settings/options",
-    "debug/commands",
+    "console/commands",
 }
 
 -- A missing file and a file that threw halfway both fail silently:
@@ -56,7 +56,7 @@ local function load(name)
 end
 
 -- require returns nil either way; the module's global table proves it ran.
-local expected = {"Sprites", "Net", "Artifacts", "Chaos", "Evolution", "Soul", "Frailty", "Swarms", "Death", "Metamorphosis", "Vengeance", "Devotion", "Delusion", "Events", "Choice", "CubeSpots", "Unlock", "Hud", "Options", "Debug"}
+local expected = {"Sprites", "Net", "Artifacts", "Chaos", "Evolution", "Soul", "Frailty", "Swarms", "Death", "Metamorphosis", "Vengeance", "Devotion", "Delusion", "Events", "Choice", "CubeSpots", "Unlock", "Hud", "Options", "Commands"}
 
 Initialize.add_hotloadable(Callback.Priority.BEFORE, function()
     local loaded = 0

@@ -46,32 +46,6 @@ S.reset = function()
     S.evo_list  = {}    -- { {ns = "ror", id = "soldiersSyringe", count = 1}, ... } one per kind, first-roll order
     S.evo_history = {}  -- same entries, one per roll (host); what each monster is synced against
     S.evo_step  = 0     -- stages granted so far (host); position in the tier pattern
-    S.evo_given = 0     -- item_give calls made by Evolution this run (host)
-    S.ff_armed  = 0     -- attacks Chaos made hit-everyone on this machine
-    S.ff_hits   = 0     -- same-team hits seen on this machine while Chaos is on
-    S.souls     = 0     -- Wisps Soul raised this run (host)
-    S.soul_marks = 0    -- Soul Wisps marked on this machine (host: raised; client: by packet)
-    S.soul_burned = 0   -- Soul Wisps whose burn took them to 0 (host)
-    S.falls     = 0     -- landings Frailty took over on this machine
-    S.fall_mobs = 0     -- of them, monsters
-    S.fall_kill = 0     -- of them, how many left the actor at 0 health or less
-    S.twins     = 0     -- second monsters Swarms spawned (host)
-    S.boss_twins = 0    -- of them, put into a boss party (host)
-    S.deaths    = 0     -- survivors Death took along with a fallen one (host)
-    S.morphs    = 0     -- survivor changes Metamorphosis made (host)
-    S.morph_loadouts = 0 -- clients' own loadouts applied after a change (host)
-    S.doppels   = 0     -- Vengeance doppelgangers made (host)
-    S.doppel_items = 0  -- item stacks copied onto them (host)
-    S.doppel_drops = 0  -- items they dropped on death (host)
-    S.choices   = 0     -- choice crates resolved (host)
-    S.eggs      = 0     -- Devotion eggs put down (host)
-    S.hatched   = 0     -- Lemurians hatched (host)
-    S.evolutions = 0    -- Devotion evolutions (host)
-    S.lemurians_lost = 0 -- Lemurians that died (host)
-    S.closed_chests = 0 -- chests Delusion closed again (host)
-    S.cubes = 0         -- unlock cubes placed (core/unlock.lua)
-    S.remembered = 0    -- right picks (host)
-    S.forgotten = 0     -- wrong picks (host)
 end
 if S.evo_list == nil or S.evo_history == nil then S.reset() end
 

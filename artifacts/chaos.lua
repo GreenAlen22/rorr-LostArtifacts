@@ -3,7 +3,6 @@
 -- which team_canhit lets hit everyone.
 
 local LA = Lostartifacts
-local S  = LA.State
 local art = LA.Artifacts.chaos
 
 local C = {}
@@ -69,7 +68,6 @@ local function arm(self, explosion)
             parent.intangible = true
         end
     end
-    S.ff_armed = S.ff_armed + 1
 end
 
 local hooks = {}
@@ -84,20 +82,3 @@ Callback.add(Callback.ON_STAGE_START, function()
     blasts = {}
     on = LA.is_on(art)
 end)
-
--- Same-team hits, for lostartifacts_state.
-Callback.add(Callback.ON_ATTACK_HIT, function(hit_info)
-    if not on then return end
-    local ok, same = pcall(function()
-        local a, t = hit_info.inflictor, hit_info.target_true
-        if not (Instance.exists(a) and Instance.exists(t)) then return false end
-        a, t = Instance.wrap(a), Instance.wrap(t)
-        return a.id ~= t.id and a.team == t.team
-    end)
-    if ok and same then S.ff_hits = S.ff_hits + 1 end
-end)
-
-C.state = function()
-    return string.format("chaos: on=%s cached=%s attacks made friendly=%d same-team hits=%d armed now=%s",
-        tostring(LA.is_on(art)), tostring(on), S.ff_armed, S.ff_hits, tostring(armed ~= nil))
-end

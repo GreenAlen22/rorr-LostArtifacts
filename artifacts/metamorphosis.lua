@@ -3,7 +3,6 @@
 -- for it on their own machine. Items stay.
 
 local LA  = Lostartifacts
-local S   = LA.State
 local art = LA.Artifacts.metamorphosis
 
 local M = {}
@@ -62,11 +61,7 @@ M.apply_loadout = function(player, ns, id, loadout)
     if math.floor(tonumber(player.class) or -1) ~= s.value then return end
     gm.validate_PlayerLoadoutSelection(loadout, s.value)
     local ok, err = pcall(function() gm.player_set_class(player.value, s.value, loadout) end)
-    if ok then
-        S.morph_loadouts = S.morph_loadouts + 1
-    else
-        log.warning("LostArtifacts: metamorphosis loadout not applied -> "..tostring(err))
-    end
+    if not ok then log.warning("LostArtifacts: metamorphosis loadout not applied -> "..tostring(err)) end
 end
 
 -- Host only. Returns how many players changed.
@@ -97,7 +92,6 @@ M.morph_all = function()
             end
         end
     end
-    S.morphs = S.morphs + n
     return n
 end
 
@@ -108,13 +102,3 @@ Callback.add(Callback.ON_STAGE_START, function()
         if LA.is_on(art) then M.morph_all() end
     end)
 end)
-
-M.state = function()
-    local names = {}
-    for _, p in ipairs(Instance.find_all(gm.constants.oP)) do
-        local ok, id = pcall(function() return Survivor.wrap(p.class).identifier end)
-        names[#names + 1] = ok and tostring(id) or "?"
-    end
-    return string.format("metamorphosis: on=%s changes=%d client loadouts applied=%d survivors now=[%s] unlocked=%d",
-        tostring(LA.is_on(art)), S.morphs, S.morph_loadouts, table.concat(names, ", "), #candidates(-1))
-end

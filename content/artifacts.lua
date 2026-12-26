@@ -28,4 +28,3 @@ end
 if #failed > 0 then
     log.warning("LostArtifacts: artifacts failed -> "..table.concat(failed, "; "))
 end
-LA.Artifacts.failed = failed

@@ -3,7 +3,6 @@
 -- the player's survivor, with the player's items, -96% damage and +900% health.
 
 local LA  = Lostartifacts
-local S   = LA.State
 local art = LA.Artifacts.vengeance
 
 local V = {}
@@ -133,17 +132,14 @@ end
 local function copy_items(d, p)
     local order = Wrap.unwrap(p.inventory_item_order)
     local stack = Wrap.unwrap(p.inventory_item_stack)
-    local n = 0
     for i = 0, gm.array_length(order) - 1 do
         local item_id = gm.array_get(order, i)
         local count = tonumber(gm.array_get(stack, item_id)) or 0
         local item = Item.wrap(item_id)
         if count > 0 and not LA.CRASH_ITEMS[item.identifier] then
             d:item_give(item, count, Item.StackKind.NORMAL)
-            n = n + count
         end
     end
-    return n
 end
 
 -- The teleporter if the stage has one (RoR2), else the player.
@@ -157,7 +153,7 @@ end
 
 local function make(p, x, y, with_items)
     local d = Instance.create(x, y, base_object())
-    if not Instance.exists(d) then return nil end
+    if not Instance.exists(d) then return end
     -- Before any boss party is registered: Swarms reads this there.
     umbras[d.id] = { drops = with_items }
 
@@ -168,14 +164,14 @@ local function make(p, x, y, with_items)
         d:init_class(class, false)
         copy_fields(d, p, STATS)
         for slot, range in pairs(V.RANGES) do d[slot.."_range"] = range end
-        if with_items then S.doppel_items = S.doppel_items + copy_items(d, p) end
+        if with_items then copy_items(d, p) end
         d.translation_key = V.KEY..survivor.namespace.."."..survivor.identifier
     end)
     if not ok then
         log.warning("LostArtifacts: vengeance Umbra not made -> "..tostring(err))
         umbras[d.id] = nil
         d:destroy()
-        return nil
+        return
     end
 
     V.dress(d, p, with_items)
@@ -193,29 +189,22 @@ local function make(p, x, y, with_items)
     if not okp then log.warning("LostArtifacts: vengeance boss bar failed -> "..tostring(errp)) end
 
     LA.Net.send_doppel(d, p, with_items)
-    S.doppels = S.doppels + 1
-    log.info(string.format("LostArtifacts: vengeance Umbra %d made at %d,%d (%s)",
-        d.id, math.floor(d.x), math.floor(d.y), with_items and "carries the items" or "twin"))
-    return d
 end
 
 -- Host. The Umbra(s) of player p.
 V.invade = function(p)
-    if not Net.host or not base_object() or not Instance.exists(p) then return 0 end
+    if not Net.host or not base_object() or not Instance.exists(p) then return end
     p = Instance.wrap(p)
     local x, y = spawn_point(p)
-    local n = make(p, x, y, true) and 1 or 0
-    if LA.is_on(LA.Artifacts.swarms) and make(p, x, y, false) then n = n + 1 end
-    return n
+    make(p, x, y, true)
+    if LA.is_on(LA.Artifacts.swarms) then make(p, x, y, false) end
 end
 
 V.invade_all = function()
-    if not Net.host then return 0 end
-    local n = 0
+    if not Net.host then return end
     for _, p in ipairs(Instance.find_all(gm.constants.oP)) do
-        if not Util.bool(p.dead) then n = n + V.invade(p) end
+        if not Util.bool(p.dead) then V.invade(p) end
     end
-    return n
 end
 
 -- One item of the Umbra's inventory, each eligible item weighted by its tier.
@@ -250,18 +239,10 @@ Callback.add(Callback.ON_DEATH, function(actor, out_of_bounds)
     if not Net.host then return end
     -- RoR2: an Umbra's death evolves Devotion's Lemurians.
     if LA.Devotion and LA.is_on(LA.Artifacts.devotion) then LA.Devotion.evolve_all() end
-    if not u.drops then
-        log.info("LostArtifacts: vengeance Umbra "..actor.id.." died (the twin: no drop)")
-        return
-    end
+    if not u.drops then return end
     local ok, err = pcall(function()
         local item = roll_drop(actor)
-        if item then
-            item:create(actor.x, actor.y - 16)
-            S.doppel_drops = S.doppel_drops + 1
-        end
-        log.info("LostArtifacts: vengeance Umbra "..actor.id.." died, dropped "
-            ..(item and (item.namespace.."-"..item.identifier) or "nothing (no eligible item)"))
+        if item then item:create(actor.x, actor.y - 16) end
     end)
     if not ok then log.warning("LostArtifacts: vengeance drop failed -> "..tostring(err)) end
 end)
@@ -271,8 +252,7 @@ Callback.add(Callback.ON_MINUTE, function(minute, second)
     if not LA.is_on(art) then return end
     minute = math.floor(tonumber(minute) or 0)
     if minute <= 0 or minute % V.PERIOD_MIN ~= 0 then return end
-    local n = V.invade_all()
-    log.info("LostArtifacts: vengeance at minute "..minute.." -> "..n.." Umbras")
+    V.invade_all()
 end)
 
 -- ========== The tint, on every machine ==========
@@ -281,7 +261,7 @@ end)
 -- squares alpha and the tint vanishes: alpha is written straight.
 local tint_col = Color.from_rgb(V.TINT.r, V.TINT.g, V.TINT.b)
 local BM_ONE, BM_SRC_ALPHA, BM_INV_SRC_ALPHA = 2, 5, 6
-local tint_logged = false
+local tint_warned = false
 
 Callback.add(Callback.PRE_HUD_DRAW, function()
     local alive = false
@@ -291,7 +271,7 @@ Callback.add(Callback.PRE_HUD_DRAW, function()
             break
         end
     end
-    if not alive then tint_logged = false return end
+    if not alive then return end
     local ok, err = pcall(function()
         gm.gpu_set_blendmode_ext_sepalpha(BM_SRC_ALPHA, BM_INV_SRC_ALPHA, BM_ONE, BM_INV_SRC_ALPHA)
         gm.draw_set_alpha(V.TINT.alpha)
@@ -304,10 +284,9 @@ Callback.add(Callback.PRE_HUD_DRAW, function()
         gm.draw_set_alpha(1)
         gm.draw_set_colour(Color.WHITE)
     end)
-    if not tint_logged then
-        tint_logged = true
-        log.info("LostArtifacts: vengeance tint "..(ok and string.format("drawn over %dx%d",
-            tonumber(Global.___view_l_w) or -1, tonumber(Global.___view_l_h) or -1) or ("failed -> "..tostring(err))))
+    if not ok and not tint_warned then
+        tint_warned = true
+        log.warning("LostArtifacts: vengeance tint failed -> "..tostring(err))
     end
 end)
 
@@ -317,11 +296,3 @@ Callback.add(Callback.ON_STAGE_START, function()
     end
 end)
 Callback.add(Callback.ON_GAME_END, function() umbras = {} end)
-
-V.state = function()
-    local n = 0
-    for _ in pairs(umbras) do n = n + 1 end
-    return string.format("vengeance: on=%s Umbras made=%d alive here=%d items copied=%d drops=%d (every %d min)%s",
-        tostring(LA.is_on(art)), S.doppels, n, S.doppel_items, S.doppel_drops, V.PERIOD_MIN,
-        h_translate and "" or " NO TRANSLATE HOOK")
-end

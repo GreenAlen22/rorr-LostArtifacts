@@ -1,5 +1,5 @@
--- debug/commands.lua
--- Console commands for this mod's artifacts: state, switches, unlocks.
+-- console/commands.lua
+-- Console commands for this mod's artifacts.
 -- Names are lowercase only: the console lowercases what is typed.
 
 local LA = Lostartifacts
@@ -15,32 +15,6 @@ local function local_player()
 end
 
 Console.new{
-    "lostartifacts_state",
-    {
-        "Prints what the mod believes its own state is.",
-    },
-    function()
-        local failed = LA.Sprites and LA.Sprites.failed or {}
-        local afailed = LA.Artifacts and LA.Artifacts.failed or {}
-        Console.print("LostArtifacts: sprites failed = "
-            ..(#failed > 0 and table.concat(failed, "; ") or "none")
-            .."; artifacts failed = "..(#afailed > 0 and table.concat(afailed, "; ") or "none"))
-        Console.print(string.format("LostArtifacts: host=%s online=%s in run=%s hud=%s stacks=%d",
-            tostring(Net.host), tostring(Net.online), tostring(in_run()),
-            tostring(LA.Config.evolution_hud), LA.Config.evolution_stacks))
-        for _, part in ipairs({ LA.Chaos, LA.Evolution, LA.Soul, LA.Frailty, LA.Swarms, LA.Death, LA.Metamorphosis, LA.Vengeance, LA.Devotion, LA.Delusion }) do
-            local ok, line = pcall(part.state)
-            Console.print("LostArtifacts: "..(ok and line or ("state failed -> "..tostring(line))))
-        end
-        local oku, uline = pcall(LA.Unlock.state)
-        Console.print("LostArtifacts: "..(oku and uline or ("unlock state failed -> "..tostring(uline))))
-        Console.print(string.format("LostArtifacts: packets sent=%d received=%d, evolution hud look=%s mouse=%s; %s",
-            LA.Net.sent, LA.Net.received, tostring(LA.Hud and LA.Hud.look), tostring(LA.Hud and LA.Hud.mouse_src),
-            tostring(LA.Hud and LA.Hud.reason)))
-    end
-}
-
-Console.new{
     "lostartifacts_evolve [count]",
     {
         "Evolution: grants the next item(s) of the pattern right now.",
@@ -50,7 +24,7 @@ Console.new{
         if not in_run() then Console.print("Not in a run.") return end
         if Net.client then Console.print("Lobby host only.") return end
         if not LA.is_on(LA.Artifacts.evolution) then
-            Console.print("Evolution is off. lostartifacts_toggle evolution first.")
+            Console.print("Evolution is off in this run.")
             return
         end
         local n = (type(args[1]) == "number") and math.max(1, math.floor(args[1])) or 1
@@ -149,4 +123,4 @@ Console.new{
     end
 }
 
-LA.Debug = true
+LA.Commands = true
