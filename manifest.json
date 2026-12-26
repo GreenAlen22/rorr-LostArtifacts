@@ -1,0 +1,10 @@
+{
+	"name": "LostArtifacts",
+	"version_number": "1.10.2",
+	"website_url": "https://github.com/GreenAlen22/rorr-LostArtifacts",
+	"description": "Artifacts from Risk of Rain 2 that were not in Returns.",
+	"dependencies": [
+		"LuaENVY-ENVY-1.2.1",
+		"ReturnsAPI-ReturnsAPI-0.1.62"
+	]
+}
